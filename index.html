@@ -281,7 +281,7 @@
 <script>
 (function(){
   // ===== EDIT THESE =====
-  var API_KEY = "dee6ede83ffb4f4ce614dfb8336f939b";                              // your ImgBB API key
+  var API_KEY = "5d83091d0f44002089d740f74e3ee417";                              // your ImgBB API key
   var TELEGRAM_LINK_1 = "https://t.me/mk_bot_gode";
   var TELEGRAM_LINK_2 = "https://t.me/mk_apk_developer";
   var TELEGRAM_LABEL_1 = "Telegram link 1";
@@ -317,9 +317,10 @@
     img.src=URL.createObjectURL(f); drop.appendChild(img); drop.classList.add('has-img');
     info.textContent=f.name+' · '+fmt(f.size);
     goBtn.disabled=false; clearBtn.disabled=false; result.classList.remove('show');
+    pending=null; if(mode==='online') prepareUpload();
   }
   function reset(){
-    currentFile=null; fileInput.value='';
+    pending=null; currentFile=null; fileInput.value='';
     var old=drop.querySelector('img.preview'); if(old) old.remove();
     drop.classList.remove('has-img'); info.textContent='';
     goBtn.disabled=true; clearBtn.disabled=true; result.classList.remove('show'); bar.style.display='none'; fill.style.width='0';
@@ -345,7 +346,7 @@
     $('tabOnline').setAttribute('aria-selected',m==='online');
     $('tabData').setAttribute('aria-selected',m==='data');
   }
-  $('tabOnline').addEventListener('click',function(){setMode('online')});
+  $('tabOnline').addEventListener('click',function(){setMode('online'); if(currentFile&&!pending) prepareUpload()});
   $('tabData').addEventListener('click',function(){setMode('data')});
 
   /* results */
@@ -427,12 +428,33 @@
     });
   }
 
-  function uploadImgBB(file,key){
+  /* shrink big images before upload = much faster */
+  function shrink(file){
+    return new Promise(function(res){
+      if(file.type==='image/gif'||file.type==='image/svg+xml'||file.size<350*1024){res(file);return}
+      var img=new Image(), u=URL.createObjectURL(file);
+      img.onload=function(){
+        URL.revokeObjectURL(u);
+        var max=1920, w=img.naturalWidth, h=img.naturalHeight, r=Math.min(1,max/Math.max(w,h));
+        var c=document.createElement('canvas'); c.width=Math.round(w*r); c.height=Math.round(h*r);
+        var ctx=c.getContext('2d');
+        var keepAlpha=file.type==='image/png'||file.type==='image/webp';
+        if(!keepAlpha){ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height)}
+        ctx.drawImage(img,0,0,c.width,c.height);
+        var type=keepAlpha?'image/webp':'image/jpeg';
+        c.toBlob(function(b){res(b&&b.size<file.size?b:file)},type,0.85);
+      };
+      img.onerror=function(){URL.revokeObjectURL(u);res(file)};
+      img.src=u;
+    });
+  }
+
+  function uploadImgBB(blob,name,key,onp){
     return new Promise(function(res,rej){
-      var fd=new FormData(); fd.append('image',file);
+      var fd=new FormData(); fd.append('image',blob,name||'image');
       var x=new XMLHttpRequest();
       x.open('POST','https://api.imgbb.com/1/upload?key='+encodeURIComponent(key));
-      x.upload.onprogress=function(e){if(e.lengthComputable) fill.style.width=Math.round(e.loaded/e.total*100)+'%'};
+      x.upload.onprogress=function(e){if(e.lengthComputable&&onp) onp(Math.round(e.loaded/e.total*100))};
       x.onload=function(){
         try{
           var j=JSON.parse(x.responseText);
@@ -443,6 +465,19 @@
       x.onerror=function(){rej(new Error('Network error. Check your connection.'))};
       x.send(fd);
     });
+  }
+
+  /* start uploading in the background as soon as the image is chosen */
+  var pending=null;
+  function prepareUpload(){
+    var key=getKey();
+    if(!currentFile||!key) return;
+    var f=currentFile, job={file:f,pct:5};
+    job.promise=shrink(f).then(function(b){
+      return uploadImgBB(b,f.name,key,function(p){job.pct=p; if(bar.style.display==='block') fill.style.width=p+'%'});
+    });
+    job.promise.then(function(u){job.url=u},function(){job.failed=true});
+    pending=job;
   }
 
   goBtn.addEventListener('click',async function(){
@@ -461,7 +496,10 @@
           toast('API key is not set in the code');
           return;
         }
-        var url=await uploadImgBB(currentFile,key); fill.style.width='100%';
+        if(!pending||pending.file!==currentFile||pending.failed) prepareUpload();
+        var job=pending;
+        fill.style.width=(job.pct||5)+'%';
+        var url=await job.promise; fill.style.width='100%';
         showResult(url); addHistory(url,currentFile.name,false);
         toast('Link created');
       }
