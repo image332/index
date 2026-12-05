@@ -161,6 +161,14 @@
   .history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .history h2{font-family:'Bricolage Grotesque',sans-serif;font-size:1.4rem}
   .link-btn{background:none;border:0;color:var(--aqua);font:inherit;cursor:pointer;text-decoration:underline}
+  .clear-btn{
+    display:inline-flex;align-items:center;gap:7px;cursor:pointer;font:inherit;font-weight:700;font-size:.88rem;
+    color:var(--paper);background:rgba(255,107,91,.16);border:1.5px solid rgba(255,107,91,.55);
+    padding:8px 16px;border-radius:999px;transition:background-color .2s, transform .12s, color .2s;
+  }
+  .clear-btn:hover{background:var(--coral);color:#fff}
+  .clear-btn:active{transform:scale(.94)}
+  .clear-btn:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
   .thumb{
     background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:16px;overflow:hidden;
@@ -257,7 +265,10 @@
   <section class="history">
     <div class="history-head">
       <h2>Recent uploads</h2>
-      <button class="link-btn" id="clearHistory" type="button">Clear list</button>
+      <button class="clear-btn" id="clearHistory" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        Clear list
+      </button>
     </div>
     <div class="grid" id="grid"></div>
   </section>
@@ -281,9 +292,9 @@
 <script>
 (function(){
   // ===== EDIT THESE =====
-  var API_KEY = "5d83091d0f44002089d740f74e3ee417";                              // your ImgBB API key
-  var TELEGRAM_LINK_1 = "https://t.me/mk_bot_gode";
-  var TELEGRAM_LINK_2 = "https://t.me/mk_apk_developer";
+  var API_KEY = "6ccdf7704f3205358cc7ee2bd23321d8";                              // your ImgBB API key
+  var TELEGRAM_LINK_1 = "https://t.me/mk_apk_developer";
+  var TELEGRAM_LINK_2 = "https://t.me/mk_bot_gode";
   var TELEGRAM_LABEL_1 = "Telegram link 1";
   var TELEGRAM_LABEL_2 = "Telegram link 2";
   // =======================
