@@ -127,6 +127,35 @@
   .field button:hover{background:#ffd75e}
   .field button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
+
+  .linkbox{
+    display:flex;gap:10px;align-items:stretch;margin-bottom:18px;
+    background:var(--ink);padding:10px;border-radius:18px;
+  }
+  .linkbox input{
+    flex:1;min-width:0;border:0;background:rgba(255,255,255,.08);color:var(--paper);
+    border-radius:12px;padding:0 14px;font:inherit;font-size:.92rem;
+  }
+  .copy-main{
+    border:0;cursor:pointer;font:inherit;font-weight:700;font-size:1rem;
+    background:var(--sun);color:var(--ink);border-radius:14px;padding:14px 22px;
+    display:inline-flex;align-items:center;gap:9px;white-space:nowrap;
+    box-shadow:4px 4px 0 var(--aqua);
+    transition:transform .12s, box-shadow .12s, background-color .2s;
+  }
+  .copy-main:hover{background:#ffd75e}
+  .copy-main:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--aqua)}
+  .copy-main:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+  .copy-main .ic-ok{display:none}
+  .copy-main.done{background:var(--aqua);box-shadow:4px 4px 0 var(--sun)}
+  .copy-main.done .ic-copy{display:none}
+  .copy-main.done .ic-ok{display:block}
+  @media (max-width:520px){
+    .linkbox{flex-direction:column}
+    .linkbox input{padding:13px 14px}
+    .copy-main{justify-content:center;width:100%}
+  }
+
   /* history */
   .history{margin-top:36px}
   .history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -210,7 +239,14 @@
 
     <section class="result" id="result" aria-live="polite">
       <h3>Your link is ready</h3>
-      <div class="field"><label for="fUrl">Direct URL</label><input id="fUrl" readonly><button type="button" data-copy="fUrl">Copy</button></div>
+      <div class="linkbox">
+        <input id="fUrl" readonly aria-label="Direct URL">
+        <button class="copy-main" id="copyMain" type="button" aria-live="polite">
+          <svg class="ic-copy" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="3"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <svg class="ic-ok" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Copy link</span>
+        </button>
+      </div>
       <div class="field"><label for="fHtml">HTML</label><input id="fHtml" readonly><button type="button" data-copy="fHtml">Copy</button></div>
       <div class="field"><label for="fMd">Markdown</label><input id="fMd" readonly><button type="button" data-copy="fMd">Copy</button></div>
       <div class="field"><label for="fBb">BBCode</label><input id="fBb" readonly><button type="button" data-copy="fBb">Copy</button></div>
@@ -245,7 +281,7 @@
 <script>
 (function(){
   // ===== EDIT THESE =====
-  var API_KEY = "a3b9ee39140b6c20893c8a91bb67d2e4";                              // your ImgBB API key
+  var API_KEY = "dee6ede83ffb4f4ce614dfb8336f939b";                              // your ImgBB API key
   var TELEGRAM_LINK_1 = "https://t.me/mk_bot_gode";
   var TELEGRAM_LINK_2 = "https://t.me/mk_apk_developer";
   var TELEGRAM_LABEL_1 = "Telegram link 1";
@@ -320,6 +356,7 @@
     $('fHtml').value='<img src="'+url+'" alt="image">';
     $('fMd').value='!['+'image]('+url+')';
     $('fBb').value='[img]'+url+'[/img]';
+    copyMain.classList.remove('done'); copyMain.querySelector('span').textContent='Copy link';
     result.classList.add('show');
     result.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
@@ -364,6 +401,16 @@
   }
   document.querySelectorAll('[data-copy]').forEach(function(b){
     b.addEventListener('click',function(){copyText($(b.getAttribute('data-copy')).value)});
+  });
+  var copyMain=$('copyMain'), copyTimer;
+  copyMain.addEventListener('click',function(){
+    if(!lastUrl) return;
+    copyText(lastUrl);
+    copyMain.classList.add('done'); copyMain.querySelector('span').textContent='Copied';
+    clearTimeout(copyTimer);
+    copyTimer=setTimeout(function(){
+      copyMain.classList.remove('done'); copyMain.querySelector('span').textContent='Copy link';
+    },2000);
   });
   $('openLink').addEventListener('click',function(){
     if(!lastUrl) return;
